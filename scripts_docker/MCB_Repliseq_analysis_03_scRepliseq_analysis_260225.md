@@ -382,4 +382,45 @@ done
 ```
 ---
 
+---
 
+## 13. Binarization (fixed seed mode)
+**Date:** 2026-12-15   
+Here we will use docker image. This script will generate bedGraph files and saved in
+-`${result_dir}/Aneu_analysis/HMM` depending on mode you selected.
+In this run, HMM-based binary calling is performed using a fixed random seed to ensure reproducible results.
+
+```bash
+# 1. Specify the selected bin size and somy you want to analyze
+## bin size (normally 80000 (80kb))
+binsize=100000 
+
+# 2. Specify somy mode (2-somy or 1-somy) ----
+## For mid-S sample, default: 2-somy.
+## For others, try 1-somy
+somy="2-somy" 
+
+# 2. Run R script inside container
+bin_dir=${result_dir}/Aneu_analysis/bins
+for binfile in "${bin_dir}"/*.Rdata; do
+    file=`basename $binfile`
+    prefix=`basename $binfile`
+    name=${prefix}
+
+    docker run --rm -it \
+        --platform linux/amd64 \
+        -v ${result_dir}:${data}:rw \
+        -v ${reference_dir}:${ref}:ro \
+        ${docker_version} \
+        Rscript --vanilla \
+            util/Step7_R_Binarization_fix_seed.R \
+            ${data}/Aneu_analysis/bins/${file} \
+            ${data}/Aneu_analysis/HMM/${somy} \
+            ${data}/Aneu_analysis/G1_control/Merge_data.Rdata \
+            ${ref}/${chrsize} \
+            $binsize \
+            $somy
+        
+done
+```
+---
