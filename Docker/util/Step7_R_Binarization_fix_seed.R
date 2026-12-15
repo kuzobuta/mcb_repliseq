@@ -45,42 +45,41 @@ if (is.na(somy)){
 
 #options(warn=2)
 #Try 3 run and export the file name
+print("# HMM mode in fixed seed ...")
+
 HMM_err=0
+run_HMM <- function(seed, init_method, n_trials) {
+  set.seed(seed)
+  try(findCNVs(binned.MAP,
+               ID = name,
+               method = 'HMM',
+               num.threads = 1,
+               eps = 0.01,
+               most.frequent.state = somy,
+               states = c("zero-inflation","0-somy","1-somy","2-somy"),
+               max.iter = 3000,
+               init = init_method,
+               num.trials = n_trials),
+      silent = T)
+}
+
 #1st try
-t = try(findCNVs(binned.MAP,
-                 ID=name,
-                 method = 'HMM',num.threads=10,
-                 eps = 0.01,
-                 most.frequent.state = somy,
-                 states=c("zero-inflation","0-somy","1-somy","2-somy"),
-                 max.iter = 3000)
-        ,silent=T)
-if(class(t) == "try-error"){
-  #2nd try
-  HMM_err=HMM_err + 1
-  t = try(findCNVs(binned.MAP,
-                   ID=name,
-                   method = 'HMM',num.threads=10,
-                   eps = 0.01,
-                   most.frequent.state = somy,
-                   states=c("zero-inflation","0-somy","1-somy","2-somy"),
-                   max.iter = 3000)
-          ,silent=T)
-  if(class(t) == "try-error"){
-    #3rd try
-    t = try(findCNVs(binned.MAP,
-                     ID=name,
-                     method = 'HMM',num.threads=10,
-                     eps = 0.01,
-                     most.frequent.state = somy,
-                     states=c("zero-inflation","0-somy","1-somy","2-somy"),
-                     max.iter = 3000)
-            ,silent=T)
-    if(class(t) == "try-error"){
-      cat(name,"\t",out_dir,"\tDid not work by 3 runs","\n",file="Error_file_for_2HMM.txt",append=TRUE)
-      stop("Did not work by 3 runs!!")
-    }
-  }
+t <- run_HMM(seed=1, init_method="standard", n_trials=15)
+
+if (class(t) == "try-error") {
+  HMM_err <- HMM_err + 1
+  # 2nd try
+  t <- run_HMM(seed=2, init_method="standard", n_trials=15)
+}
+if (class(t) == "try-error") {
+  HMM_err <- HMM_err + 1
+  # 3rd try
+  t <- run_HMM(seed=3, init_method="standard", n_trials=15)
+}
+if (class(t) == "try-error") {
+  cat(name, "\t", out_dir, "\tDid not work by 3 runs\n",
+      file = "Error_file_for_2HMM.txt", append = TRUE)
+  stop("Did not work by 3 runs!!")
 }
 
 binned.MAP.HMM.2=t
@@ -102,5 +101,3 @@ binary_out=out
 binary_out$copy.numbers[out$copy.numbers==1]=-1
 binary_out$copy.numbers[out$copy.numbers==2]=1
 write.table(binary_out,paste0(out_dir,"/binary/",name,"_",ksize,"k_100S_MAP_2HMM_eps0.01.binary_",somy,".bedGraph"),sep="\t",col.names=F,row.names=F,quote=F)
-
-
