@@ -382,8 +382,6 @@ done
 ```
 ---
 
----
-
 ## 13. Binarization (fixed seed mode)
 **Date:** 2026-12-15   
 Here we will use docker image. This script will generate bedGraph files and saved in
